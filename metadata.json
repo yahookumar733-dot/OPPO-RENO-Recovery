@@ -1,0 +1,6 @@
+{
+  "name": "OPPO Data Recovery & Backup Tool",
+  "description": "Professional Android data recovery, backup & migration utility for OPPO & Android devices with bilingual Hindi/English UI, USB/MTP scanning, SD card analysis, safety compliance, reports, and exportable Android Studio project.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
