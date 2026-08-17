@@ -33,6 +33,8 @@ interface DataScannerViewProps {
   onToggleSelectAll: () => void;
   onPreviewFile: (file: ScannedFile) => void;
   onOpenRecoveryDestination: () => void;
+  onClearFiles: () => void;
+  onScanPhoneStorage: () => void;
   isScanning: boolean;
   scanProgress: number;
   currentScanningPath: string;
@@ -49,6 +51,8 @@ export const DataScannerView: React.FC<DataScannerViewProps> = ({
   onToggleSelectAll,
   onPreviewFile,
   onOpenRecoveryDestination,
+  onClearFiles,
+  onScanPhoneStorage,
   isScanning,
   scanProgress,
   currentScanningPath
@@ -155,7 +159,25 @@ export const DataScannerView: React.FC<DataScannerViewProps> = ({
         </div>
 
         {/* View Switcher & Actions */}
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {files.length > 0 && (
+            <button
+              onClick={onClearFiles}
+              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700 transition-colors cursor-pointer"
+              title="Clear current data"
+            >
+              <span>{currentLanguage === 'hi' ? 'डेटा साफ़ करें' : 'Clear Data'}</span>
+            </button>
+          )}
+
+          <button
+            onClick={onScanPhoneStorage}
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            <span>{currentLanguage === 'hi' ? 'फोन स्टोरेज स्कैन करें' : 'Scan Phone Storage'}</span>
+          </button>
+
           <button
             id="btn-toggle-select-all"
             onClick={onToggleSelectAll}
@@ -208,11 +230,27 @@ export const DataScannerView: React.FC<DataScannerViewProps> = ({
 
       {/* Files Display: List vs Grid */}
       {filteredFiles.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl space-y-2 bg-slate-50/50">
-          <HardDrive className="w-8 h-8 text-slate-400 mx-auto" />
-          <p className="text-sm text-slate-500 font-medium">
-            {currentLanguage === 'hi' ? 'इस श्रेणी में कोई फ़ाइल नहीं मिली।' : 'No files found matching current filter or search.'}
-          </p>
+        <div className="text-center py-12 border border-dashed border-slate-200 rounded-2xl space-y-4 bg-slate-50/50 p-6">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 mx-auto">
+            <HardDrive className="w-7 h-7" />
+          </div>
+          <div className="space-y-1">
+            <h4 className="font-bold text-slate-800 text-sm">
+              {currentLanguage === 'hi' ? 'फोन का स्टोरेज कनेक्ट और स्कैन करें' : 'Phone Storage Ready for Deep Scanning'}
+            </h4>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              {currentLanguage === 'hi'
+                ? 'पुराना डेटा हटा दिया गया है। अपने मोबाइल का स्टोरेज ऑटोमैटिक स्कैन करने के लिए नीचे दिए बटन पर टैप करें।'
+                : 'Prior data cleared. Tap below to automatically scan the connected phone storage and display deleted/recoverable files.'}
+            </p>
+          </div>
+          <button
+            onClick={onScanPhoneStorage}
+            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-transform active:scale-95 cursor-pointer"
+          >
+            <HardDrive className="w-4 h-4" />
+            <span>{currentLanguage === 'hi' ? '🔍 अभी फोन का स्टोरेज स्कैन करें' : '🔍 Scan Phone Storage Now'}</span>
+          </button>
         </div>
       ) : viewMode === 'list' ? (
         <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">

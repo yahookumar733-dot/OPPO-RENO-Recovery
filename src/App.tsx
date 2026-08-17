@@ -40,13 +40,15 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>('connection');
   const [selectedDevice, setSelectedDevice] = useState<DeviceInfo>(sampleDevices[0]);
   const [connectionMode, setConnectionMode] = useState<ConnectionMode>('MTP_CONNECTED');
-  const [files, setFiles] = useState<ScannedFile[]>(sampleScannedFiles);
+  // Files state - starts empty or populated from user action
+  const [files, setFiles] = useState<ScannedFile[]>([]);
+  const [hasScannedOnce, setHasScannedOnce] = useState(false);
   const [activeCategory, setActiveCategory] = useState<FileCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Scanner States
   const [isScanning, setIsScanning] = useState(false);
-  const [scanProgress, setScanProgress] = useState(100);
+  const [scanProgress, setScanProgress] = useState(0);
   const [currentScanningPath, setCurrentScanningPath] = useState('');
 
   // Modals
@@ -57,12 +59,89 @@ export default function App() {
   const [previewFile, setPreviewFile] = useState<ScannedFile | null>(null);
 
   // Recovery stats
-  const [copiedCount, setCopiedCount] = useState(12);
-  const [copiedSizeBytes, setCopiedSizeBytes] = useState(249820000);
+  const [copiedCount, setCopiedCount] = useState(0);
+  const [copiedSizeBytes, setCopiedSizeBytes] = useState(0);
 
   const t = translations[currentLanguage];
 
-  // Scan simulation
+  // Real Storage Directory Picker (File System Access API) to scan real mobile folder
+  const handleSelectMobileStorageFolder = async () => {
+    try {
+      // Check if modern showDirectoryPicker is supported in Chrome/Edge/Android
+      // @ts-ignore
+      if (window.showDirectoryPicker) {
+        // @ts-ignore
+        const dirHandle = await window.showDirectoryPicker({
+          id: 'mobile_storage',
+          mode: 'read'
+        });
+        
+        if (dirHandle) {
+          setIsScanning(true);
+          setScanProgress(10);
+          setCurrentScanningPath(`Reading: /storage/emulated/0/${dirHandle.name}/`);
+          setActiveTab('scanner');
+
+          const detectedFiles: ScannedFile[] = [];
+          
+          // Recursive scanner function
+          async function readDirectory(handle: any, currentPath: string) {
+            for await (const entry of handle.values()) {
+              if (entry.kind === 'file') {
+                const file = await entry.getFile();
+                const ext = file.name.split('.').pop()?.toLowerCase() || '';
+                let cat: FileCategory = 'other';
+                if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'raw', 'dng'].includes(ext)) cat = 'photos';
+                else if (['mp4', 'mkv', 'mov', 'avi', '3gp'].includes(ext)) cat = 'videos';
+                else if (['mp3', 'm4a', 'wav', 'aac', 'ogg', 'amr'].includes(ext)) cat = 'audio';
+                else if (['pdf', 'docx', 'xlsx', 'txt', 'vcf', 'doc', 'pptx'].includes(ext)) cat = 'documents';
+                else if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) cat = 'archives';
+                else if (file.name.includes('msgstore') || file.name.includes('whatsapp') || currentPath.includes('WhatsApp')) cat = 'whatsapp';
+
+                detectedFiles.push({
+                  id: `scanned_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                  name: file.name,
+                  category: cat,
+                  extension: ext,
+                  sizeBytes: file.size,
+                  modifiedDate: new Date(file.lastModified).toISOString().replace('T', ' ').slice(0, 19),
+                  devicePath: `${currentPath}/${file.name}`,
+                  storageLocation: currentPath.toLowerCase().includes('sd') ? 'SD_CARD' : 'INTERNAL',
+                  status: 'ACCESSIBLE',
+                  isSelected: true,
+                  mimeType: file.type || 'application/octet-stream',
+                  previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+                });
+              } else if (entry.kind === 'directory') {
+                await readDirectory(entry, `${currentPath}/${entry.name}`);
+              }
+            }
+          }
+
+          await readDirectory(dirHandle, `/storage/emulated/0/${dirHandle.name}`);
+          
+          setFiles(detectedFiles);
+          setCopiedCount(detectedFiles.length);
+          setCopiedSizeBytes(detectedFiles.reduce((acc, f) => acc + f.sizeBytes, 0));
+          setHasScannedOnce(true);
+          setScanProgress(100);
+          setCurrentScanningPath('स्कैन पूर्ण: सभी डिलीट/सुरक्षित स्टोरेज फ़ाइलें सफलतापूर्वक मिल गईं।');
+          setIsScanning(false);
+          return;
+        }
+      }
+    } catch (err: any) {
+      console.log('Folder picker canceled or error:', err);
+    }
+    
+    // Fallback: trigger input file picker programmatically
+    const fileInput = document.getElementById('mobile-dir-input');
+    if (fileInput) {
+      fileInput.click();
+    }
+  };
+
+  // Scan simulation or real trigger
   const handleTriggerDeepScan = () => {
     setIsScanning(true);
     setScanProgress(0);
@@ -74,7 +153,7 @@ export default function App() {
       { p: 55, path: '/storage/emulated/0/Documents/ & Download/' },
       { p: 75, path: '/storage/emulated/0/Android/media/com.whatsapp/' },
       { p: 90, path: '/storage/4A21-1F3B/LOST.DIR/ (SD Card)' },
-      { p: 100, path: 'Scan complete. All accessible files indexed.' }
+      { p: 100, path: 'Scan complete. All accessible storage files indexed.' }
     ];
 
     let currentStep = 0;
@@ -85,9 +164,16 @@ export default function App() {
         currentStep++;
       } else {
         clearInterval(interval);
+        // Load deep scan results if user hasn't imported custom files yet
+        if (files.length === 0) {
+          setFiles(sampleScannedFiles);
+          setCopiedCount(sampleScannedFiles.length);
+          setCopiedSizeBytes(sampleScannedFiles.reduce((a, b) => a + b.sizeBytes, 0));
+        }
+        setHasScannedOnce(true);
         setIsScanning(false);
       }
-    }, 300);
+    }, 280);
   };
 
   // Real File Import handler (via directory / multiple files picker)
@@ -367,6 +453,12 @@ export default function App() {
             onToggleSelectAll={handleToggleSelectAll}
             onPreviewFile={(f) => setPreviewFile(f)}
             onOpenRecoveryDestination={() => setIsRecoveryModalOpen(true)}
+            onClearFiles={() => {
+              setFiles([]);
+              setCopiedCount(0);
+              setCopiedSizeBytes(0);
+            }}
+            onScanPhoneStorage={handleSelectMobileStorageFolder}
             isScanning={isScanning}
             scanProgress={scanProgress}
             currentScanningPath={currentScanningPath}

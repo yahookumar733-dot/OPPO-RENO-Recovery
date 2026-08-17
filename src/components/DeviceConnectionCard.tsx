@@ -382,13 +382,14 @@ export const DeviceConnectionCard: React.FC<DeviceConnectionCardProps> = ({
         </div>
       </div>
 
-      {/* Action Bar: Mount Local Folder / WebUSB */}
+      {/* Action Bar: Mount Local Folder / Direct Phone Storage Scan */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer transition-colors shadow-xs">
             <FolderOpen className="w-4 h-4 text-emerald-600" />
-            <span>{t.importDeviceFolderBtn}</span>
+            <span>{currentLanguage === 'hi' ? '📁 फोन का फोल्डर / स्टोरेज चुनें' : t.importDeviceFolderBtn}</span>
             <input
+              id="mobile-dir-input"
               type="file"
               // @ts-ignore
               webkitdirectory=""
@@ -414,7 +415,7 @@ export const DeviceConnectionCard: React.FC<DeviceConnectionCardProps> = ({
           className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
         >
           <HardDrive className="w-4 h-4" />
-          <span>{t.btnScanAvailableData}</span>
+          <span>{currentLanguage === 'hi' ? '🔍 फोन का स्टोरेज ऑटोमैटिक स्कैन करें' : t.btnScanAvailableData}</span>
         </button>
       </div>
     </div>
